@@ -147,7 +147,7 @@ def extract_docx_from_folder(folder_path: str):
     return books_info
 
 @router.post("/7zip/")
-async def upload_7zip(archive_file: UploadFile = File(...)):
+async def upload_7zip(archive_file: UploadFile = File(..., max_length=200 * 1024 * 1024)):  # 200 MB limit
     if not archive_file.filename.endswith(".7z"):
         raise HTTPException(status_code=400, detail="Please upload a valid 7z file.")
     
