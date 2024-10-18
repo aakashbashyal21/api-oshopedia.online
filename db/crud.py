@@ -1,0 +1,113 @@
+from sqlalchemy.orm import Session
+from . import models, schemas
+from fastapi_sqlalchemy import db
+
+def create_book(book: schemas.BookCreate, file_path: str):
+    db_book = models.Book(
+        title=book.title, 
+        language=book.language, 
+        file_path=file_path,
+    )
+    db.session.add(db_book)
+    db.session.commit()
+    db.session.refresh(db_book)
+    return db_book
+
+def get_books(db: Session):
+    return db.session.query(models.Book).filter(models.Book.is_processed == False).all()
+
+def create_chapter(chapter: schemas.ChapterCreate, book_id: int, chapter_no: int):
+    db_chapter = models.Chapter(**chapter.model_dump(), book_id=book_id, chapter_no=chapter_no)
+    db.session.add(db_chapter)
+    db.session.commit()
+    db.session.refresh(db_chapter)
+    return db_chapter
+
+def get_book_by_title(title: str):
+    """
+    Fetches a book from the database by its title.
+
+    :param db: SQLAlchemy session to query the database
+    :param title: The title of the book to search for
+    :return: The book object if found, else None
+    """
+    return db.session.query(models.Book).filter(models.Book.title == title).first()
+def get_book( book_id: int):
+    return db.session.query(models.Book).filter(models.Book.id == book_id).first()
+
+def get_book_chapter():
+    chapters = (
+        db.session.query(models.Chapter)
+        .join(models.Book)
+        .all()
+    )
+
+    return [
+        {
+            "book_id": chapter.book_id,
+            "chapter_id": chapter.id,
+            "chapter_title": chapter.title,
+            "chapter_no": chapter.chapter_no,  # Include the chapter number in the response
+            "book_name": chapter.book.title
+        }
+        for chapter in chapters
+    ]
+
+def get_chapter():
+    return db.session.query(models.Chapter).all()
+
+def update_book_processing_status(book_id: int, status: bool):
+    db_book = db.session.query(models.Book).filter(models.Book.id == book_id).first()
+    if db_book is None:
+        return None
+    db_book.is_processed = status
+    db.session.commit()
+    db.session.refresh(db_book)
+    return db_book
+
+def get_unprocessed_books():
+    return db.session.query(models.Book).filter(models.Book.is_processed == False).all()
+
+def get_processed_books():
+    return db.session.query(models.Book).order_by(models.Book.title).all()
+
+def get_chapters_by_book_id(book_id: int):
+    return db.session.query(models.Chapter).filter(models.Chapter.book_id == book_id).all()
+
+def get_chapter_by_chapter_id(chapter_id: int):
+    chapter = (
+        db.session.query(models.Chapter)
+        .filter(models.Chapter.id == chapter_id)
+        .join(models.Book)
+        .first()
+    )
+
+    if chapter is None:
+        return None
+
+    return {
+        "book_id": chapter.book_id,
+        "id": chapter.id,
+        "title": chapter.title,
+        "chapter_no": chapter.chapter_no,  # Include the chapter number in the response
+        "book_name": chapter.book.title,
+        "content": chapter.content
+    }
+
+def update_chapter(chapter_id: int, chapter_data: schemas.ChapterUpdate):
+    chapter = db.session.query(models.Chapter).filter(models.Chapter.id == chapter_id).first()
+
+    if chapter is None:
+        return None
+
+    chapter.title = chapter_data.title
+    chapter.content = chapter_data.content
+    db.session.commit() 
+    db.session.refresh(chapter)
+
+    return {
+        "id": chapter.id,
+        "title": chapter.title,
+        "chapter_no": chapter.chapter_no,  # Ensure the chapter number remains unchanged
+        "content": chapter.content
+    }
