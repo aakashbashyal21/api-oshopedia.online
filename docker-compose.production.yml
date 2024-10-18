@@ -39,6 +39,7 @@ services:
       - .env
     volumes:
       - uploads_data:/app/uploads
+      - hindi_book:/app/uploads/hindi/
     depends_on:
       - db 
     restart: always
@@ -47,6 +48,7 @@ volumes:
   postgres_data:
   pgadmin_data:
   uploads_data:
+  hindi_book:
 networks:
   oshopediadbnetwork:
     name: oshopedianetwork

@@ -32,6 +32,8 @@ logger.addHandler(stream_handler)
 UPLOAD_DIR = "/app/uploads/"
 # Create the upload directory if it doesn't exist
 PERSISTENT_STORAGE_DIR = "/app/uploads/hindi/"
+EXTRACT_DIR = '/app/uploads/zip/'  # Destination for extracted files
+
 os.makedirs(PERSISTENT_STORAGE_DIR, exist_ok=True)
 
 def sanitize_filename(text):
@@ -106,47 +108,41 @@ def extract_headings_content_to_separate_files(doc_path, book_id: int):
     return chapters_info
 
 
-def extract_docx_from_7zip(archive_path: str):
+def extract_docx_from_folder(folder_path: str):
     books_info = []
 
-    # Create a temporary directory to extract files
-    with tempfile.TemporaryDirectory() as temp_dir:
-        # Extract the 7z archive
-        try:
-            with py7zr.SevenZipFile(archive_path, mode='r') as archive:
-                archive.extractall(path=temp_dir)
-        except Exception as e:
-            logger.error(f"Failed to extract 7zip file: {str(e)}")
-            raise HTTPException(status_code=500, detail="Failed to extract 7zip file.")
+    # Check if the directory exists
+    if not os.path.isdir(folder_path):
+        logger.error(f"The specified folder does not exist: {folder_path}")
+        raise HTTPException(status_code=404, detail="The specified folder does not exist.")
 
-        # Process extracted files
-        for root, dirs, files in os.walk(temp_dir):
-            for file in files:
-                if file.endswith(".docx"):
-                    docx_path = os.path.join(root, file)
-                    logger.info(f"Processing file: {docx_path}")
-                    
-                    # Move the file to persistent storage using shutil.move
-                    persistent_file_path = os.path.join(PERSISTENT_STORAGE_DIR, file)
-                    shutil.move(docx_path, persistent_file_path)  # Move the file
-                    
-                    title = os.path.splitext(file)[0]
-                    # Check if the book with the same title already exists
-                    existing_book = crud.get_book_by_title(title)
-                    if existing_book:
-                        logger.info(f"Book with title '{title}' already exists, skipping creation.")
-                        continue  # Skip if the book already exists
-                    
-                    # Create a new book entry using CRUD function
-                    book_data = schemas.BookCreate(title=title, language="hin")  # Specify language as needed
-                    book = crud.create_book(book_data, persistent_file_path)  # Save the persistent path
+    # Process files in the specified folder
+    for file in os.listdir(folder_path):
+        if file.endswith(".docx"):
+            docx_path = os.path.join(folder_path, file)
+            logger.info(f"Processing file: {docx_path}")
 
-                    chapters_info = extract_headings_content_to_separate_files(persistent_file_path, book.id)
-                    books_info.append({
-                        "book_id": book.id,
-                        "book_title": book.title,
-                        "chapters": chapters_info
-                    })
+            # Move the file to persistent storage using shutil.move
+            persistent_file_path = os.path.join(PERSISTENT_STORAGE_DIR, file)
+            shutil.move(docx_path, persistent_file_path)  # Move the file
+
+            title = os.path.splitext(file)[0]
+            # Check if the book with the same title already exists
+            existing_book = crud.get_book_by_title(title)
+            if existing_book:
+                logger.info(f"Book with title '{title}' already exists, skipping creation.")
+                continue  # Skip if the book already exists
+
+            # Create a new book entry using CRUD function
+            book_data = schemas.BookCreate(title=title, language="hin")  # Specify language as needed
+            book = crud.create_book(book_data, persistent_file_path)  # Save the persistent path
+
+            chapters_info = extract_headings_content_to_separate_files(persistent_file_path, book.id)
+            books_info.append({
+                "book_id": book.id,
+                "book_title": book.title,
+                "chapters": chapters_info
+            })
 
     return books_info
 
@@ -156,9 +152,7 @@ async def upload_7zip(archive_file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="Please upload a valid 7z file.")
     
     try:
-        # Ensure the upload directory exists
-        os.makedirs(UPLOAD_DIR, exist_ok=True)
-        
+                
         # Generate a unique filename to avoid overwrites
         archive_filename = f"{uuid.uuid4()}_{archive_file.filename}"
         archive_path = os.path.join(UPLOAD_DIR, archive_filename)
@@ -166,29 +160,24 @@ async def upload_7zip(archive_file: UploadFile = File(...)):
         # Save the uploaded file
         with open(archive_path, "wb") as buffer:
             shutil.copyfileobj(archive_file.file, buffer)
-        
-        # Process the saved file
-        books_info = extract_docx_from_7zip(archive_path)
-        
-        # Optionally, remove the file after processing
-        # os.remove(archive_path)
-        
-        return JSONResponse(content={"books": books_info})
+
+        # Ensure the extraction directory exists
+        os.makedirs(EXTRACT_DIR, exist_ok=True)
+
+        # Extract the 7z archive to the specified folder
+        with py7zr.SevenZipFile(archive_path, mode='r') as archive:
+            archive.extractall(path=EXTRACT_DIR)
+
+        return JSONResponse({"message": "File uploaded and extracted successfully."})
     except Exception as e:
         logger.error(f"An error occurred while processing the 7z file: {str(e)}")
         raise HTTPException(status_code=500, detail="An error occurred while processing the 7z file.")
-
-@router.post("/7zip-local/")
+    
+@router.post("/run/")
 async def process_7zip_from_container():
-    archive_path = "/app/uploads/osho_hindi_book.7z"
-    
-    # Check if the file exists in the /app folder
-    if not os.path.exists(archive_path) or not archive_path.endswith(".7z"):
-        raise HTTPException(status_code=400, detail="7z file not found or invalid in the /app folder.")
-    
     try:
         # Process the file directly
-        books_info = extract_docx_from_7zip(archive_path)
+        books_info = extract_docx_from_folder(EXTRACT_DIR)
         
         return JSONResponse(content={"books": books_info})
     
