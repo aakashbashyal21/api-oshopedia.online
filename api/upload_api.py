@@ -31,7 +31,7 @@ logger.addHandler(stream_handler)
 # Create an upload folder if it doesn't exist
 UPLOAD_FOLDER = "/app/uploaded_docs"  # Adjust for your Docker setup
 # Create the upload directory if it doesn't exist
-PERSISTENT_STORAGE_DIR = "app/upload_docs/osho_hindi_bok/"
+PERSISTENT_STORAGE_DIR = "app/upload_docs/osho_hindi_book/"
 os.makedirs(PERSISTENT_STORAGE_DIR, exist_ok=True)
 
 if not os.path.exists(UPLOAD_FOLDER):
