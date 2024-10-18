@@ -28,14 +28,9 @@ formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 stream_handler.setFormatter(formatter)
 logger.addHandler(stream_handler)
 
-# Create an upload folder if it doesn't exist
-UPLOAD_FOLDER = "/app/uploaded_docs"  # Adjust for your Docker setup
 # Create the upload directory if it doesn't exist
-PERSISTENT_STORAGE_DIR = "app/upload_docs/osho_hindi_book/"
+PERSISTENT_STORAGE_DIR = "/app/uploads/"
 os.makedirs(PERSISTENT_STORAGE_DIR, exist_ok=True)
-
-if not os.path.exists(UPLOAD_FOLDER):
-    os.makedirs(UPLOAD_FOLDER)
 
 def sanitize_filename(text):
     # Replace spaces with underscores and leave underscores unchanged
