@@ -6,7 +6,6 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 import shutil
 import fitz  # PyMuPDF
-from sentence_transformers import SentenceTransformer
 import logging
 from db import crud, schemas
 from pdf2image import convert_from_path
@@ -23,7 +22,6 @@ from docx.oxml.shared import qn
 
 router = APIRouter()
 
-model = SentenceTransformer('distiluse-base-multilingual-cased-v2')
 
 class Language(str, Enum):
     hindi = "hindi"
