@@ -168,7 +168,7 @@ async def upload_7zip(archive_file: UploadFile = File(...)):
 
 @router.post("/7zip-local/")
 async def process_7zip_from_container():
-    archive_path = "/app/osho_hindi_book.7z"  # Adjust to the exact path of the 7z file in the container
+    archive_path = "/app/uploads/osho_hindi_book.7z"  # Adjust to the exact path of the 7z file in the container
     
     # Check if the file exists in the /app folder
     if not os.path.exists(archive_path) or not archive_path.endswith(".7z"):
