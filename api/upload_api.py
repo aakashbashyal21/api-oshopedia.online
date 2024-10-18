@@ -9,7 +9,6 @@ from fastapi.responses import JSONResponse
 from db import crud, schemas  # Import CRUD operations and schemas
 import shutil  # Import shutil for moving files
 import tempfile
-from typing import Union
 
 # Set up FastAPI app
 router = APIRouter()
@@ -105,17 +104,17 @@ def extract_headings_content_to_separate_files(doc_path, book_id: int):
     return chapters_info
 
 
-async def extract_docx_from_7zip(archive: Union[str, UploadFile]):
+def extract_docx_from_7zip(archive_file: UploadFile):
     books_info = []
 
+    # Create a temporary directory to extract files
     with tempfile.TemporaryDirectory() as temp_dir:
-        if isinstance(archive, str):
-            temp_archive_path = archive
-        else:
-            temp_archive_path = os.path.join(temp_dir, archive.filename)
-            with open(temp_archive_path, "wb") as buffer:
-                buffer.write(await archive.read())
+        # Save the uploaded 7z file temporarily
+        temp_archive_path = os.path.join(temp_dir, archive_file.filename)
+        with open(temp_archive_path, "wb") as buffer:
+            buffer.write(archive_file.file.read())
 
+        # Extract the 7z archive
         try:
             with py7zr.SevenZipFile(temp_archive_path, mode='r') as archive:
                 archive.extractall(path=temp_dir)
@@ -154,30 +153,34 @@ async def extract_docx_from_7zip(archive: Union[str, UploadFile]):
 
     return books_info
 
-@router.post("/7zip-local/")
-async def process_7zip_from_container():
-    archive_path = "/app/uploads/osho_hindi_book.7z"
-    
-    if not os.path.exists(archive_path) or not archive_path.endswith(".7z"):
-        print(f"File exists: {os.path.exists(archive_path)}, Path: {archive_path}")
-        raise HTTPException(status_code=400, detail="7z file not found or invalid in the /app folder.")
-
-    try:
-        books_info = extract_docx_from_7zip(archive_path)
-        return JSONResponse(content={"books": books_info})
-    
-    except Exception as e:
-        logger.error(f"An error occurred while processing the 7z file: {str(e)}")
-        raise HTTPException(status_code=500, detail="An error occurred while processing the 7z file.")
-
 @router.post("/7zip/")
 async def upload_7zip(archive_file: UploadFile = File(...)):
     if not archive_file.filename.endswith(".7z"):
         raise HTTPException(status_code=400, detail="Please upload a valid 7z file.")
     
     try:
-        books_info = await extract_docx_from_7zip(archive_file)
+        books_info = extract_docx_from_7zip(archive_file)
         return JSONResponse(content={"books": books_info})
+    except Exception as e:
+        logger.error(f"An error occurred while processing the 7z file: {str(e)}")
+        raise HTTPException(status_code=500, detail="An error occurred while processing the 7z file.")
+    
+
+@router.post("/7zip-local/")
+async def process_7zip_from_container():
+    archive_path = "/app/uploads/osho_hindi_book.7z"
+    
+    # Check if the file exists in the /app folder
+    if not os.path.exists(archive_path) or not archive_path.endswith(".7z"):
+        raise HTTPException(status_code=400, detail="7z file not found or invalid in the /app folder.")
+    
+    try:
+        # Open and process the file as needed
+        with open(archive_path, "rb") as archive_file:
+            books_info = extract_docx_from_7zip(archive_file)
+        
+        return JSONResponse(content={"books": books_info})
+    
     except Exception as e:
         logger.error(f"An error occurred while processing the 7z file: {str(e)}")
         raise HTTPException(status_code=500, detail="An error occurred while processing the 7z file.")
