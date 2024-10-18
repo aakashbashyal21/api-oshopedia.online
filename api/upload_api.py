@@ -29,7 +29,7 @@ stream_handler.setFormatter(formatter)
 logger.addHandler(stream_handler)
 
 # Create the upload directory if it doesn't exist
-PERSISTENT_STORAGE_DIR = "/app/uploads/"
+PERSISTENT_STORAGE_DIR = "/app/uploads/hindi/"
 os.makedirs(PERSISTENT_STORAGE_DIR, exist_ok=True)
 
 def sanitize_filename(text):
