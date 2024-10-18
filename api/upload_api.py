@@ -1,7 +1,7 @@
 import logging
 import os
 import py7zr  # Import for 7zip handling
-from fastapi import FastAPI, File, UploadFile, HTTPException, APIRouter
+from fastapi import FastAPI, File, UploadFile, HTTPException, APIRouter, BackgroundTasks
 from sqlalchemy.orm import Session
 from fastapi_sqlalchemy import db
 from docx import Document
@@ -10,6 +10,7 @@ from db import crud, schemas  # Import CRUD operations and schemas
 import shutil  # Import shutil for moving files
 import tempfile
 import uuid
+from fastapi import BackgroundTasks
 
 # Set up FastAPI app
 router = APIRouter()
@@ -146,38 +147,48 @@ def extract_docx_from_folder(folder_path: str):
 
     return books_info
 
+async def extract_file(archive_path: str):
+    try:
+        with py7zr.SevenZipFile(archive_path, mode='r') as archive:
+            archive.extractall(path=EXTRACT_DIR)
+        logger.info(f"Extraction completed successfully for {archive_path}")
+    except Exception as e:
+        logger.error(f"An error occurred while extracting {archive_path}: {str(e)}")
+
 @router.post("/7zip/")
-async def upload_7zip(archive_file: UploadFile = File(..., max_length=200 * 1024 * 1024)):  # 200 MB limit
+async def upload_7zip(background_tasks: BackgroundTasks, archive_file: UploadFile = File(...)):
     if not archive_file.filename.endswith(".7z"):
         raise HTTPException(status_code=400, detail="Please upload a valid 7z file.")
-    
+
     try:
-                
         # Generate a unique filename to avoid overwrites
         archive_filename = f"{uuid.uuid4()}_{archive_file.filename}"
         archive_path = os.path.join(UPLOAD_DIR, archive_filename)
-        
+
         # Save the uploaded file
         with open(archive_path, "wb") as buffer:
             shutil.copyfileobj(archive_file.file, buffer)
 
-        # Ensure the extraction directory exists
-        os.makedirs(EXTRACT_DIR, exist_ok=True)
+        # Add the extraction task to the background
+        background_tasks.add_task(extract_file, archive_path)
 
-        # Extract the 7z archive to the specified folder
-        with py7zr.SevenZipFile(archive_path, mode='r') as archive:
-            archive.extractall(path=EXTRACT_DIR)
-
-        return JSONResponse({"message": "File uploaded and extracted successfully."})
+        return JSONResponse({"message": "File uploaded successfully, extraction is in progress."})
     except Exception as e:
         logger.error(f"An error occurred while processing the 7z file: {str(e)}")
         raise HTTPException(status_code=500, detail="An error occurred while processing the 7z file.")
     
 @router.post("/run/")
-async def process_7zip_from_container():
+async def process_7zip_from_container(file_path: str):
     try:
+        
+        full_path = f"{EXTRACT_DIR}/{file_path}"  # Combine paths
+
+        # Ensure the file_path is valid or modify it as needed
+        if not file_path.startswith(full_path):
+            raise HTTPException(status_code=400, detail="Invalid file path provided.")
+
         # Process the file directly
-        books_info = extract_docx_from_folder(EXTRACT_DIR)
+        books_info = extract_docx_from_folder(f"{full_path}")
         
         return JSONResponse(content={"books": books_info})
     
