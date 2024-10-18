@@ -183,10 +183,9 @@ async def process_7zip_from_container(file_path: str):
         
         full_path = f"{EXTRACT_DIR}/{file_path}"  # Combine paths
 
-        # Ensure the file_path is valid or modify it as needed
-        if not file_path.startswith(full_path):
-            raise HTTPException(status_code=400, detail="Invalid file path provided.")
-
+        if not os.path.exists(full_path):
+            logger.error(f"The specified full path does not exist: {full_path}")
+            raise HTTPException(status_code=400, detail="The specified full path does not exist.")
         # Process the file directly
         books_info = extract_docx_from_folder(f"{full_path}")
         
