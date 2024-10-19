@@ -54,35 +54,43 @@ def extract_headings_content_to_separate_files(doc_path, book_id: int):
     content_buffer = []
     chapters_info = []
     chapter_no = 1  # Start the chapter number from 1
-    
-    excluded_styles = ['Заголовок', 'Footer', '2Заголовок 2', 'Heading3']
+
+    excluded_styles = ['Заголовок', 'Footer', '2Заголовок 2', 'Heading 3']
 
     for paragraph in doc.paragraphs:
         if paragraph.style.name.startswith('1Заголовок 1') or paragraph.style.name.startswith('Heading 1'):
             if current_heading and content_buffer:
-                # Save the previous chapter
                 chapter_title = current_heading
                 chapter_content = "\n".join(content_buffer)
-                
-                # Create the chapter with the current chapter number
-                chapter = crud.create_chapter(
-                    schemas.ChapterCreate(title=chapter_title, content=chapter_content),
-                    book_id=book_id,
-                    chapter_no=chapter_no
-                )
-                chapters_info.append({
-                    "title": chapter_title, 
-                    "content": chapter_content, 
-                    "chapter_no": chapter_no
-                })
-                
+
+                # Check if the chapter exists, if so, update it. Otherwise, create a new chapter
+                existing_chapter = crud.get_chapter_by_title_and_book_id(chapter_title, book_id)
+                if existing_chapter:
+                    logger.info(f"Chapter '{chapter_title}' already exists, updating content.")
+                else:
+                    logger.info(f"Creating new chapter: {chapter_title}")
+                    chapter = crud.create_chapter(
+                        schemas.ChapterCreate(title=chapter_title, content=chapter_content),
+                        book_id=book_id,
+                        chapter_no=chapter_no
+                    )
+                    chapters_info.append({
+                        "title": chapter_title, 
+                        "content": chapter_content, 
+                        "chapter_no": chapter_no
+                    })
+
                 # Clear buffer and increment chapter number
                 content_buffer = []
                 chapter_no += 1
 
-            # Update the current heading and add it to the content buffer
-            current_heading = paragraph.text
-            content_buffer.append(paragraph.text)  # Add the heading text to the content buffer
+            # Update the current heading without adding it to content_buffer
+            current_heading = paragraph.text.strip()
+            
+            if not current_heading:
+                logger.warning(f"Empty heading detected in document {doc_path} at chapter {chapter_no}")
+                continue
+
             logger.info(f"Extracting heading: {current_heading}")
 
         # Continue adding non-heading content if we are within a chapter
@@ -93,20 +101,26 @@ def extract_headings_content_to_separate_files(doc_path, book_id: int):
     if current_heading and content_buffer:
         chapter_title = current_heading
         chapter_content = "\n".join(content_buffer)
-        
-        # Create the last chapter with the current chapter number
-        chapter = crud.create_chapter(
-            schemas.ChapterCreate(title=chapter_title, content=chapter_content),
-            book_id=book_id,
-            chapter_no=chapter_no
-        )
-        chapters_info.append({
-            "title": chapter_title, 
-            "content": chapter_content, 
-            "chapter_no": chapter_no
-        })
+
+        # Check if the last chapter exists, update it or create a new one
+        existing_chapter = crud.get_chapter_by_title_and_book_id(chapter_title, book_id)
+        if existing_chapter:
+            logger.info(f"Chapter '{chapter_title}' already exists.")
+        else:
+            logger.info(f"Creating new chapter: {chapter_title}")
+            chapter = crud.create_chapter(
+                schemas.ChapterCreate(title=chapter_title, content=chapter_content),
+                book_id=book_id,
+                chapter_no=chapter_no
+            )
+            chapters_info.append({
+                "title": chapter_title, 
+                "content": chapter_content, 
+                "chapter_no": chapter_no
+            })
 
     return chapters_info
+
 
 
 def extract_docx_from_folder(folder_path: str):
@@ -128,16 +142,20 @@ def extract_docx_from_folder(folder_path: str):
             shutil.move(docx_path, persistent_file_path)  # Move the file
 
             title = os.path.splitext(file)[0]
+
             # Check if the book with the same title already exists
             existing_book = crud.get_book_by_title(title)
             if existing_book:
-                logger.info(f"Book with title '{title}' already exists, skipping creation.")
-                continue  # Skip if the book already exists
+                logger.info(f"Book with title '{title}' already exists, updating the book info.")
+                # Update the book info and assign the updated book to the 'book' variable
+                book = crud.update_book(existing_book.id, schemas.BookUpdate(title=title, language="hin"))  # Specify language as needed
+                logger.info(f"Book '{title}' has been updated.")
+            else:
+                # Create a new book entry using CRUD function
+                book_data = schemas.BookCreate(title=title, language="hin")  # Specify language as needed
+                book = crud.create_book(book_data, persistent_file_path)  # Save the persistent path
 
-            # Create a new book entry using CRUD function
-            book_data = schemas.BookCreate(title=title, language="hin")  # Specify language as needed
-            book = crud.create_book(book_data, persistent_file_path)  # Save the persistent path
-
+            # Proceed with chapter extraction after book update or creation
             chapters_info = extract_headings_content_to_separate_files(persistent_file_path, book.id)
             books_info.append({
                 "book_id": book.id,
@@ -181,7 +199,7 @@ async def upload_7zip(background_tasks: BackgroundTasks, archive_file: UploadFil
 async def process_7zip_from_container(file_path: str):
     try:
         
-        full_path = f"{EXTRACT_DIR}/{file_path}"  # Combine paths
+        full_path = f"{EXTRACT_DIR}{file_path}"  # Combine paths
 
         if not os.path.exists(full_path):
             logger.error(f"The specified full path does not exist: {full_path}")

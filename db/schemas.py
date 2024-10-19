@@ -38,3 +38,10 @@ class Book(BookBase):
 
     class Config:
         from_attributes = True
+class BookUpdate(BaseModel):
+    title: str = None
+    file_path: str = None
+    language: str = None
+
+    class Config:
+        from_attributes = True

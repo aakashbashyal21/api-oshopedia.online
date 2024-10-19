@@ -56,6 +56,25 @@ def get_book_chapter():
 def get_chapter():
     return db.session.query(models.Chapter).all()
 
+def update_book(book_id: int, book_update: schemas.BookUpdate):
+    db_book = db.session.query(models.Book).filter(models.Book.id == book_id).first()
+    
+    if not db_book:
+        return None  # Handle case where the book doesn't exist
+
+    # Update the fields that are provided in the book_update object
+    if book_update.title:
+        db_book.title = book_update.title
+    if book_update.file_path:
+        db_book.file_path = book_update.file_path
+    if book_update.language:
+        db_book.language = book_update.language
+    
+    db.session.commit()
+    db.session.refresh(db_book)
+    
+    return db_book
+
 def update_book_processing_status(book_id: int, status: bool):
     db_book = db.session.query(models.Book).filter(models.Book.id == book_id).first()
     if db_book is None:
@@ -111,3 +130,6 @@ def update_chapter(chapter_id: int, chapter_data: schemas.ChapterUpdate):
         "chapter_no": chapter.chapter_no,  # Ensure the chapter number remains unchanged
         "content": chapter.content
     }
+    
+def get_chapter_by_title_and_book_id(title: str, book_id: int):
+    return db.session.query(models.Chapter).filter(models.Chapter.title == title, models.Chapter.book_id == book_id).first()
