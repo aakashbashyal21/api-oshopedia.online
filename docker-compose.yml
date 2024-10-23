@@ -1,7 +1,7 @@
 services:
   db:
     container_name: postgresssql_db
-    image: postgres
+    image: postgres:16
     restart: always
     ports:
       - 5432:5432
@@ -10,7 +10,7 @@ services:
       - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=${DB_NAME}
     networks:
-      - oshopediadbnetwork
+      - oshopedianet
 
   pgadmin:
     container_name: pgadmin
@@ -21,7 +21,7 @@ services:
     ports:
       - 5050:80
     networks:
-      - oshopediadbnetwork
+      - oshopedianet
     depends_on:
       - db
 
@@ -34,13 +34,46 @@ services:
     env_file:
       - .env
     networks:
-      - oshopediadbnetwork
+      - oshopedianet
     depends_on:
-      - db
+      opensearch:
+        condition: service_healthy
+        restart: true
+      db:
+        condition: service_started
     restart: always
     volumes:
       - .:/app  # Mount the project directory to /app in the container
 
+  opensearch:
+    image: opensearchproject/opensearch:latest
+    container_name: opensearch
+    environment:
+      - plugins.security.disabled=true
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=${OPENSEARCH_ADMIN_PASSWORD}
+      - cluster.name=opensearch-cluster # Name the cluster
+      - node.name=opensearch # Name the node that will run in this container
+      - discovery.seed_hosts=opensearch # Nodes to look for when discovering the cluster
+      - cluster.initial_cluster_manager_nodes=opensearch # Nodes eligible to serve as cluster manager
+      - bootstrap.memory_lock=true # Disable JVM heap memory swapping
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" # Set min and max JVM heap sizes to at least 50% of system RAM
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    ports:
+      - "9200:9200"
+    networks:
+      - oshopedianet
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+volumes:
+  opensearch-data:
 networks:
-  oshopediadbnetwork:
-    name: oshopedianetwork
+  oshopedianet:
+    name: oshopedianet

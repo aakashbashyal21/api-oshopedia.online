@@ -21,5 +21,8 @@ class Chapter(Base):
     title = Column(String, index=True)
     content = Column(UnicodeText)  # Explicit Unicode handling
     chapter_no = Column(Integer)
+    file_path = Column(String)
+    is_index = Column(Boolean, default=False)
+    is_sync = Column(Boolean, default=False)
     book_id = Column(Integer, ForeignKey("books.id"))
     book = relationship("Book", back_populates="chapters")
