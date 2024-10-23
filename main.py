@@ -14,9 +14,9 @@ logging.basicConfig(level=logging.INFO)
 app = FastAPI()
 
 
-@app.on_event("startup")
-def on_startup():
-        opensearch_client.create_index()
+# @app.on_event("startup")
+# def on_startup():
+#         opensearch_client.create_index()
         
 
 # CORS configuration
