@@ -1,6 +1,8 @@
 
 import os
 import logging
+import requests
+import re
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi_sqlalchemy import db, DBSessionMiddleware
@@ -45,44 +47,125 @@ app.include_router(upload_api.router, prefix="/api/upload", tags=["zip"])
 def root():
     return {"message": "hello world!"}  # Use a colon instead of a comma for key-value pairs
 
+# @app.get("/search/")
+# def search_books(q: str):
+    
+#     print('\nSearch query:')
+
+#     print(q)
+
+#     query = {
+#         'size': 20,
+#         "query": {
+#             "bool": {
+#                 "should": [
+#                     {
+#                         "match": {
+#                             "book_title": {
+#                                 "query": q,
+#                                 "analyzer": "english"
+#                             }
+#                         }
+#                     },
+#                     {
+#                         "match": {
+#                             "chapter_title": {
+#                                 "query": q,
+#                                 "analyzer": "custom_chapter_title_analyzer"
+#                             }
+#                         }
+#                     }
+#                 ]
+#             }
+#         }
+#     }
+
+
+#     response = opensearch_client.search_book(query)
+#     print('\nSearch results:')
+#     print(response)
+#     return response
+
 @app.get("/search/")
 def search_books(q: str):
+    url = "https://paperless.oshopedia.online/api/documents/"
+    params = {
+        "page": 1,
+        "page_size": 50,
+        "ordering": "-archive_serial_number",
+        "truncate_content": "false",
+        "title_content": q  # Use the q parameter as title_content
+    }
     
-    print('\nSearch query:')
-
-    print(q)
-
-    query = {
-        'size': 20,
-        "query": {
-            "bool": {
-                "should": [
-                    {
-                        "match": {
-                            "book_title": {
-                                "query": q,
-                                "analyzer": "english"
-                            }
-                        }
-                    },
-                    {
-                        "match": {
-                            "chapter_title": {
-                                "query": q,
-                                "analyzer": "custom_chapter_title_analyzer"
-                            }
-                        }
-                    }
-                ]
-            }
-        }
+    # Retrieve the Authorization token from environment variables
+    PAPERLESS_TOKEN = os.getenv("PAPERLESS_TOKEN")  # Get token from environment variable
+    if not PAPERLESS_TOKEN:
+        raise HTTPException(status_code=500, detail="PAPERLESS_TOKEN environment variable not set.")
+    
+    headers = {
+        "Authorization": f"Token {PAPERLESS_TOKEN}"
     }
 
+    # Make the API call
+    response = requests.get(url, headers=headers, params=params)
 
-    response = opensearch_client.search_book(query)
-    print('\nSearch results:')
-    print(response)
-    return response
+    # Check if the request was successful
+    if response.status_code == 200:
+        data = response.json()
+        
+        # Extract the desired fields from the results
+        results = data.get("results", [])
+        extracted_data = []
+        
+        for result in results:
+            custom_fields = result.get("custom_fields", [])
+            field_5_value = next((field['value'] for field in custom_fields if field['field'] == 5), None)
+            field_6_value = next((field['value'] for field in custom_fields if field['field'] == 6), None)
+            
+            # Get the content to search for the query
+            content = result.get("content", "")
+            
+            # Highlight the matching query in the content
+            highlighted_content = highlight_query_in_content(content, q)
+            
+            # If there are highlighted paragraphs, append them to the extracted data
+            if highlighted_content:
+                extracted_data.append({
+                    "title": result.get("title"),
+                    "book_name": field_5_value,
+                    "chapter_no": field_6_value,
+                    "highlighted_paragraphs": highlighted_content  # Include highlighted content
+                })
+        
+        return {
+            "query": q,  # Include the original query
+            "results": extracted_data
+        }
+    else:
+        raise HTTPException(status_code=response.status_code, detail=response.text)
+
+def highlight_query_in_content(content: str, query: str):
+    # Escape special characters in the query for regex
+    escaped_query = re.escape(query)
+    print(escaped_query)
+    # Use regex to find all paragraphs and highlight the matching query
+    paragraphs = content.strip().split('\n')  # Split on single new line
+    highlighted_paragraphs = []
+    
+    for paragraph in paragraphs:
+        
+        # Highlight the matching query using HTML <mark> tags
+        highlighted_paragraph = re.sub(f'({escaped_query})', r'<mark>\1</mark>', paragraph, flags=re.IGNORECASE)
+
+        # Log the highlighted paragraph
+
+        # Add to the result if the paragraph contains the highlighted query
+        if highlighted_paragraph != paragraph:
+            logging.info(f"Highlighted paragraph: {highlighted_paragraph}")
+            highlighted_paragraphs.append(highlighted_paragraph)
+    
+    return highlighted_paragraphs if highlighted_paragraphs else None
+
 
 # Define the OpenSearch indexing function for each chapter
 def index_chapter(book, chapter):
