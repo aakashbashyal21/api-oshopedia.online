@@ -9,6 +9,7 @@ class Book(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, index=True)
+    hindi_tile = Column(String)
     language = Column(String, index=True)
     file_path = Column(String)
     is_processed = Column(Boolean, default=False)
