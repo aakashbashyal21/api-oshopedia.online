@@ -22,7 +22,7 @@ class Chapter(Base):
     title = Column(String, index=True)
     content = Column(UnicodeText)  # Explicit Unicode handling
     chapter_no = Column(Integer)
-    volume = Column(Integer)
+    volume = Column(String)
     file_path = Column(String)
     is_index = Column(Boolean, default=False)
     is_sync = Column(Boolean, default=False)
