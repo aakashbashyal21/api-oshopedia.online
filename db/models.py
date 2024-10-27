@@ -9,7 +9,6 @@ class Book(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, index=True)
-    volume = Column(Integer)
     hindi_title = Column(String)
     language = Column(String, index=True)
     file_path = Column(String)
@@ -23,6 +22,7 @@ class Chapter(Base):
     title = Column(String, index=True)
     content = Column(UnicodeText)  # Explicit Unicode handling
     chapter_no = Column(Integer)
+    volume = Column(Integer)
     file_path = Column(String)
     is_index = Column(Boolean, default=False)
     is_sync = Column(Boolean, default=False)
