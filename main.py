@@ -39,9 +39,9 @@ app.add_middleware(
 app.add_middleware(DBSessionMiddleware, db_url=DATABASE_URL)
 
 # Include the book API router
-app.include_router(book_api.router, prefix="/api/books", tags=["books"])
-app.include_router(chapter_api.router, prefix="/api/chapter", tags=["chapter"])
-app.include_router(upload_api.router, prefix="/api/upload", tags=["zip"])
+# app.include_router(book_api.router, prefix="/api/books", tags=["books"])
+# app.include_router(chapter_api.router, prefix="/api/chapter", tags=["chapter"])
+# app.include_router(upload_api.router, prefix="/api/upload", tags=["zip"])
 
 @app.get("/")
 def root():
@@ -87,11 +87,11 @@ def root():
 #     return response
 
 @app.get("/search/")
-def search_books(q: str):
+def search_books(q: str, page: int = 1, pageSize:int=25):
     url = "https://paperless.oshopedia.online/api/documents/"
     params = {
-        "page": 1,
-        "page_size": 50,
+        "page": page,  # Use the page parameter
+        "page_size": pageSize,
         "ordering": "-archive_serial_number",
         "truncate_content": "false",
         "title_content": q  # Use the q parameter as title_content
@@ -119,27 +119,39 @@ def search_books(q: str):
         
         for result in results:
             custom_fields = result.get("custom_fields", [])
-            field_5_value = next((field['value'] for field in custom_fields if field['field'] == 5), None)
-            field_6_value = next((field['value'] for field in custom_fields if field['field'] == 6), None)
+            discourse_title = next((field['value'] for field in custom_fields if field['field'] == 8), None)
+            chapter_no = next((field['value'] for field in custom_fields if field['field'] == 6), None)
+            volume = next((field['value'] for field in custom_fields if field['field'] == 9), None)
+
             
             # Get the content to search for the query
             content = result.get("content", "")
-            
+
             # Highlight the matching query in the content
             highlighted_content = highlight_query_in_content(content, q)
-            
+
             # If there are highlighted paragraphs, append them to the extracted data
             if highlighted_content:
+                # Check if volume is not empty or None
+                if volume:
+                    discourse_name = f"{discourse_title} - (Vol {volume})"  # Concatenate volume
+                else:
+                    discourse_name = discourse_title  # Just use discourse_title if volume is empty or None
+                
                 extracted_data.append({
-                    "title": result.get("title"),
-                    "book_name": field_5_value,
-                    "chapter_no": field_6_value,
-                    "highlighted_paragraphs": highlighted_content  # Include highlighted content
+                    "chapter_title": result.get("title"),
+                    "discourse_name": discourse_name,
+                    "discourse_no": chapter_no,
+                    "highlight": highlighted_content  # Include highlighted content
                 })
         
         return {
             "query": q,  # Include the original query
-            "results": extracted_data
+            "results": extracted_data,
+            "page": page,  # Include current page
+            "pageSize":pageSize,
+            "total_count": data.get("count"),  # Include total count of results
+            "next_page": data.get("next")  # URL for the next page, if available
         }
     else:
         raise HTTPException(status_code=response.status_code, detail=response.text)
@@ -183,17 +195,17 @@ def index_chapter(book, chapter):
     print(response)
 
 # Manual endpoint to trigger indexing of unprocessed books
-@app.post("/index/books/")
-def index_unprocessed_books():
-    with db():
-        unprocessed_books = crud.get_unprocessed_books()
-        if not unprocessed_books:
-            raise HTTPException(status_code=404, detail="No unprocessed books found.")
+# @app.post("/index/books/")
+# def index_unprocessed_books():
+#     with db():
+#         unprocessed_books = crud.get_unprocessed_books()
+#         if not unprocessed_books:
+#             raise HTTPException(status_code=404, detail="No unprocessed books found.")
         
-        for book in unprocessed_books:
-            for chapter in book.chapters:
-                index_chapter(book, chapter)
-            # Mark book as processed in the database after all chapters are indexed
-            crud.update_book_processing_status(book.id, True)
+#         for book in unprocessed_books:
+#             for chapter in book.chapters:
+#                 index_chapter(book, chapter)
+#             # Mark book as processed in the database after all chapters are indexed
+#             crud.update_book_processing_status(book.id, True)
     
-    return {"message": "Indexing complete"}
+#     return {"message": "Indexing complete"}
