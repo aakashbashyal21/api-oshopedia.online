@@ -1,33 +1,33 @@
 services:
-  db:
-    container_name: postgresssql_db
-    image: postgres:16
-    restart: always
-    ports:
-      - 5432:5432
-    environment:
-      - POSTGRES_USER=${DB_USERNAME}
-      - POSTGRES_PASSWORD=${DB_PASSWORD}
-      - POSTGRES_DB=${DB_NAME}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data  # Persist PostgreSQL data'
-    networks:
-      - oshopedianet
+  # db:
+  #   container_name: postgresssql_db
+  #   image: postgres:16
+  #   restart: always
+  #   ports:
+  #     - 5432:5432
+  #   environment:
+  #     - POSTGRES_USER=${DB_USERNAME}
+  #     - POSTGRES_PASSWORD=${DB_PASSWORD}
+  #     - POSTGRES_DB=${DB_NAME}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data  # Persist PostgreSQL data'
+  #   networks:
+  #     - oshopedianet
 
-  pgadmin:
-    container_name: pgadmin
-    image: dpage/pgadmin4
-    environment:
-      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL}
-      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD}
-    ports:
-      - 5050:80
-    volumes:
-      - pgadmin_data:/var/lib/pgadmin  # Persist pgAdmin data
-    depends_on:
-      - db
-    networks:
-      - oshopedianet
+  # pgadmin:
+  #   container_name: pgadmin
+  #   image: dpage/pgadmin4
+  #   environment:
+  #     - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL}
+  #     - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD}
+  #   ports:
+  #     - 5050:80
+  #   volumes:
+  #     - pgadmin_data:/var/lib/pgadmin  # Persist pgAdmin data
+  #   depends_on:
+  #     - db
+  #   networks:
+  #     - oshopedianet
 
   app:
     container_name: osho-pedia-search
@@ -62,10 +62,10 @@ services:
       - oshopedianet
 
 volumes:
-  postgres_data:
-  pgadmin_data:
-  uploads_data:
-  hindi_book:
+  # postgres_data:
+  # pgadmin_data:
+  # uploads_data:
+  # hindi_book:
   typesensedata:
 networks:
   oshopedianet:
