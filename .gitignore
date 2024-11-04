@@ -101,3 +101,5 @@ Pipfile.lock
 poetry.lock
 
 app/
+
+typesensedata/

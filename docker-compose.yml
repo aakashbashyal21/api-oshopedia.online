@@ -12,6 +12,29 @@ services:
     networks:
       - oshopedianet
 
+  typesense:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM typesense/typesense:28.0.rc15
+        USER root
+        RUN apt-get update -yq && apt-get install -yqq curl
+    ports:
+      - '8108:8108'
+    restart: on-failure
+    command:
+      - '--data-dir=/data'
+      - '--api-key=${TYPESENSE_API_KEY}'
+      - '--enable-cors'
+    volumes:
+      - ./typesensedata:/data  # Ensures persistence on host machine
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8108/health"]
+      interval: 10s
+      timeout: 2s
+      retries: 5
+    networks:
+      - oshopedianet
   pgadmin:
     container_name: pgadmin
     image: dpage/pgadmin4
@@ -36,44 +59,13 @@ services:
     networks:
       - oshopedianet
     depends_on:
-      # opensearch:
-      #   condition: service_healthy
-      #   restart: true
+      typesense:
+        condition: service_healthy
       db:
         condition: service_started
     restart: always
     volumes:
       - .:/app  # Mount the project directory to /app in the container
-
-  # opensearch:
-  #   image: opensearchproject/opensearch:latest
-  #   container_name: opensearch
-  #   environment:
-  #     - plugins.security.disabled=true
-  #     - OPENSEARCH_INITIAL_ADMIN_PASSWORD=${OPENSEARCH_ADMIN_PASSWORD}
-  #     - cluster.name=opensearch-cluster # Name the cluster
-  #     - node.name=opensearch # Name the node that will run in this container
-  #     - discovery.seed_hosts=opensearch # Nodes to look for when discovering the cluster
-  #     - cluster.initial_cluster_manager_nodes=opensearch # Nodes eligible to serve as cluster manager
-  #     - bootstrap.memory_lock=true # Disable JVM heap memory swapping
-  #     - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" # Set min and max JVM heap sizes to at least 50% of system RAM
-  #   ulimits:
-  #     memlock:
-  #       soft: -1
-  #       hard: -1
-  #   volumes:
-  #     - opensearch-data:/usr/share/opensearch/data
-  #   ports:
-  #     - "9200:9200"
-  #   networks:
-  #     - oshopedianet
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "curl -s http://localhost:9200 || exit 1"]
-  #     interval: 30s
-  #     timeout: 10s
-  #     retries: 3
-# volumes:
-#   opensearch-data:
 networks:
   oshopedianet:
     name: oshopedianet

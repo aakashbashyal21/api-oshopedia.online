@@ -7,18 +7,18 @@ import re
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi_sqlalchemy import db, DBSessionMiddleware
 from fastapi.middleware.cors import CORSMiddleware
-from db import models, opensearch_client, crud
+from db import models, crud, typesense_client
 from db.database import DATABASE_URL
-from api import book_api, chapter_api, upload_api
+from api import book_api, chapter_api, upload_api,typesense_api
 
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI()
 
 
-# @app.on_event("startup")
-# def on_startup():
-#         opensearch_client.create_index()
+@app.on_event("startup")
+async def on_startup():
+    await typesense_client.create_index()
         
 
 # CORS configuration
@@ -39,9 +39,10 @@ app.add_middleware(
 app.add_middleware(DBSessionMiddleware, db_url=DATABASE_URL)
 
 # Include the book API router
-# app.include_router(book_api.router, prefix="/api/books", tags=["books"])
+app.include_router(book_api.router, prefix="/api/books", tags=["books"])
 # app.include_router(chapter_api.router, prefix="/api/chapter", tags=["chapter"])
 # app.include_router(upload_api.router, prefix="/api/upload", tags=["zip"])
+app.include_router(typesense_api.router, prefix="/api/typesense", tags=["typesense"])
 
 @app.get("/")
 def root():
@@ -187,7 +188,7 @@ def index_chapter(book, chapter):
     }
     id = chapter.id  # Remove the comma here
     print(document)
-    response = opensearch_client.index_book(
+    response = typesense_client.index_book(
         id,
         document
     )

@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from . import models, schemas
 from fastapi_sqlalchemy import db
+from sqlalchemy import desc, asc
 
 def create_book(book: schemas.BookCreate, file_path: str):
     db_book = models.Book(
@@ -133,3 +134,39 @@ def update_chapter(chapter_id: int, chapter_data: schemas.ChapterUpdate):
     
 def get_chapter_by_title_and_book_id(title: str, book_id: int):
     return db.session.query(models.Chapter).filter(models.Chapter.title == title, models.Chapter.book_id == book_id).first()
+
+async def get_docs_for_index():
+    # Query the Books and related Chapters, sorted by Book ID and Chapter ID
+    books_data = (
+        db.session.query(models.Book, models.Chapter)
+        .join(models.Chapter, models.Book.id == models.Chapter.book_id)
+        .order_by(desc(models.Book.id), asc(models.Chapter.id))
+        .all()
+    )
+
+    # Process the query result to match the DocumentIndexModel structure
+    document_index_data = []
+    for book, chapter in books_data:
+        title = (
+            f"{book.hindi_title}, भाग {chapter.volume}"
+            if book.language == "hin" and chapter.volume
+            else book.hindi_title if book.language == "hin"
+            else book.title
+        )
+        chapter_number = (
+            f"अध्याय {chapter.chapter_no}" if book.language == "hin" else str(chapter.chapter_no)
+        )
+
+        document = {
+            "document_id": chapter.id,
+            "title": title,
+            "language": book.language,
+            "chapter_number": chapter_number,
+            "content": chapter.content,  # Raw content as string
+            "chapter_name": chapter.title,
+            "volume": chapter.volume
+        }
+        
+        document_index_data.append(document)
+    
+    return document_index_data
