@@ -12,7 +12,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data  # Persist PostgreSQL data'
     networks:
-      - oshopediadbnetwork
+      - oshopedianet
 
   pgadmin:
     container_name: pgadmin
@@ -26,6 +26,8 @@ services:
       - pgadmin_data:/var/lib/pgadmin  # Persist pgAdmin data
     depends_on:
       - db
+    networks:
+      - oshopedianet
 
   app:
     container_name: osho-pedia-search
@@ -44,6 +46,8 @@ services:
       db:
         condition: service_started
     restart: always
+    networks:
+      - oshopedianet
   typesense:
     build:
       context: .
@@ -74,5 +78,5 @@ volumes:
   uploads_data:
   hindi_book:
 networks:
-  oshopediadbnetwork:
-    name: oshopedianetwork
+  oshopedianet:
+    name: oshopedianet
