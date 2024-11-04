@@ -57,7 +57,6 @@ services:
         RUN apt-get update -yq && apt-get install -yqq curl
     ports:
       - '8108:8108'
-    restart: on-failure
     command:
       - '--data-dir=/data'
       - '--api-key=${TYPESENSE_API_KEY}'
