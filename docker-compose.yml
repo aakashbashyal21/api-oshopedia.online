@@ -13,12 +13,7 @@ services:
       - oshopedianet
 
   typesense:
-    build:
-      context: .
-      dockerfile_inline: |
-        FROM typesense/typesense:28.0.rc15
-        USER root
-        RUN apt-get update -yq && apt-get install -yqq curl
+    image: typesense/typesense:28.0.rc15
     ports:
       - '8108:8108'
     restart: on-failure
@@ -28,11 +23,6 @@ services:
       - '--enable-cors'
     volumes:
       - ./typesensedata:/data  # Ensures persistence on host machine
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8108/health"]
-      interval: 10s
-      timeout: 2s
-      retries: 5
     networks:
       - oshopedianet
   pgadmin:
@@ -60,7 +50,7 @@ services:
       - oshopedianet
     depends_on:
       typesense:
-        condition: service_healthy
+        condition: service_started
       db:
         condition: service_started
     restart: always
