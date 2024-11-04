@@ -66,9 +66,9 @@ services:
       - ./typesensedata:/data  # Ensures persistence on host machine
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8108/health"]
-      interval: 10s
-      timeout: 2s
-      retries: 5
+      interval: 15s
+      timeout: 5s
+      retries: 10
     networks:
       - oshopedianet
 
