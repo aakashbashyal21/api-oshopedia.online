@@ -140,6 +140,7 @@ async def get_docs_for_index():
     books_data = (
         db.session.query(models.Book, models.Chapter)
         .join(models.Chapter, models.Book.id == models.Chapter.book_id)
+        .filter(models.Chapter.is_index == False)  # Add this line
         .order_by(desc(models.Book.id), asc(models.Chapter.id))
         .all()
     )
@@ -170,3 +171,12 @@ async def get_docs_for_index():
         document_index_data.append(document)
     
     return document_index_data
+
+def update_document_index_status(document_id: int, status: bool):
+    document = db.session.query(models.Chapter).filter(models.Chapter.id == document_id).first()
+    if document is None:
+        return None
+    document.is_index = status
+    db.session.commit()
+    db.session.refresh(document)
+    return document
