@@ -29,16 +29,17 @@ async def add_document_endpoint():
     # Loop through each document and call add_or_update_document
     for document in documents:
         logger.info(f"Processing document: {document}")  # Log the current document being processed
+        
         # Assuming document is already a dictionary
         response = await add_or_update_document(document)  # Pass the document
         
         # Update the document index status
-        update_response = await crud.update_document_index_status(document.document_id, True)  # Ensure this is an async function
-        logger.info(f"Updated index status for document ID {document.document_id}: {update_response}")  # Log the update response
+        update_response = await crud.update_document_index_status(document["document_id"], True)  # Access the key directly
+        logger.info(f"Updated index status for document ID {document['document_id']}: {update_response}")  # Log the update response
 
         # Check for errors in the response
         if "error" in response:
-            logger.error(f"Error processing document ID {document.document_id}: {response['error']}")  # Log the error
+            logger.error(f"Error processing document ID {document['document_id']}: {response['error']}")  # Log the error
             raise HTTPException(status_code=500, detail=response["error"])
         
         # Append successful responses if needed
