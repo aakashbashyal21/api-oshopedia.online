@@ -16,9 +16,9 @@ logging.basicConfig(level=logging.INFO)
 app = FastAPI()
 
 
-@app.on_event("startup")
-async def on_startup():
-    await typesense_client.create_index()
+# @app.on_event("startup")
+# async def on_startup():
+#     await typesense_client.create_index()
         
 
 # CORS configuration

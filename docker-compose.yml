@@ -11,20 +11,6 @@ services:
       - POSTGRES_DB=${DB_NAME}
     networks:
       - oshopedianet
-
-  typesense:
-    image: typesense/typesense:28.0.rc15
-    ports:
-      - '8108:8108'
-    restart: on-failure
-    command:
-      - '--data-dir=/data'
-      - '--api-key=${TYPESENSE_API_KEY}'
-      - '--enable-cors'
-    volumes:
-      - ./typesensedata:/data  # Ensures persistence on host machine
-    networks:
-      - oshopedianet
   pgadmin:
     container_name: pgadmin
     image: dpage/pgadmin4
@@ -49,8 +35,6 @@ services:
     networks:
       - oshopedianet
     depends_on:
-      typesense:
-        condition: service_started
       db:
         condition: service_started
     restart: always

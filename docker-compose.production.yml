@@ -41,32 +41,32 @@ services:
       - uploads_data:/app/uploads
       - hindi_book:/app/uploads/hindi/
     depends_on:
-      typesense:
-        condition: service_started
+      # typesense:
+      #   condition: service_started
       db:
         condition: service_started
     restart: always
     networks:
       - oshopedianet
-  typesense:
-    image: typesense/typesense:28.0.rc15
-    ports:
-      - '8108:8108'
-    command:
-      - '--data-dir=/data'
-      - '--api-key=${TYPESENSE_API_KEY}'
-      - '--enable-cors'
-    volumes:
-      - ./typesensedata:/data  # Ensures persistence on host machine
-    networks:
-      - oshopedianet
+  # typesense:
+  #   image: typesense/typesense:28.0.rc15
+  #   ports:
+  #     - '8108:8108'
+  #   command:
+  #     - '--data-dir=/data'
+  #     - '--api-key=${TYPESENSE_API_KEY}'
+  #     - '--enable-cors'
+  #   volumes:
+  #     - ./typesensedata:/data  # Ensures persistence on host machine
+  #   networks:
+  #     - oshopedianet
 
 volumes:
   postgres_data:
   pgadmin_data:
   uploads_data:
   hindi_book:
-  typesensedata:
+  # typesensedata:
 networks:
   oshopedianet:
     name: oshopedianet
