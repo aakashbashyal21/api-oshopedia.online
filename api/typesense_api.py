@@ -14,7 +14,7 @@ async def add_document_endpoint():
     logger.info("Starting to add documents...")  # Log the start of the process
 
     offset = 0
-    limit = 100  # Number of documents to process in each batch
+    limit = 200  # Number of documents to process in each batch
     all_responses = []
 
     # Fetch a batch of documents

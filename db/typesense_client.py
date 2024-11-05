@@ -36,11 +36,8 @@ async def create_index():
 
 async def add_or_update_document(document):
     try:
-        # Try to retrieve the document by its ID to check if it exists
-        existing_document = client.collections['documents'].documents[document['document_id']].retrieve()
         
-        # If the document exists, update it
-        return client.collections['documents'].documents[document['document_id']].update(document)
+        client.collections['documents'].documents.upsert(document)
     
     except ObjectNotFound:
         # If the document does not exist, create it
