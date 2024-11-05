@@ -22,7 +22,7 @@ async def create_index():
             "name": "documents",
             "fields": [
                 { "name": "document_id", "type": "int32" },
-                { "name": "title", "type": "string", "facet": True },
+                { "name": "title", "type": "string", "facet": True,"index": True },
                 { "name": "language", "type": "string" },
                 { "name": "chapter_name", "type": "string" },
                 { "name": "chapter_number", "type": "string", "facet": True },
