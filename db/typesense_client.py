@@ -18,11 +18,11 @@ client = typesense.Client({
 async def create_index():
     try:
         # Define and create the collection
-        return client.collections.create({
+        response = await client.collections.create({
             "name": "documents",
             "fields": [
                 { "name": "document_id", "type": "int32" },
-                { "name": "title", "type": "string", "facet": True,"index": True },
+                { "name": "title", "type": "string", "facet": True, "index": True },
                 { "name": "language", "type": "string" },
                 { "name": "chapter_name", "type": "string" },
                 { "name": "chapter_number", "type": "string", "facet": True },
@@ -30,6 +30,7 @@ async def create_index():
             ],
             "default_sorting_field": "document_id"
         })
+        return response
     except TypesenseClientError as e:
         print(f"Error creating index: {e}")
 
