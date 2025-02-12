@@ -9,7 +9,8 @@ from fastapi_sqlalchemy import db, DBSessionMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from db import models, crud, typesense_client
 from db.database import DATABASE_URL
-from api import book_api, chapter_api, upload_api,typesense_api
+from api import book_api, chapter_api, upload_api,typesense_api, backup_api
+
 
 logging.basicConfig(level=logging.INFO)
 
@@ -43,6 +44,7 @@ app.add_middleware(DBSessionMiddleware, db_url=DATABASE_URL)
 # app.include_router(chapter_api.router, prefix="/api/chapter", tags=["chapter"])
 # app.include_router(upload_api.router, prefix="/api/upload", tags=["zip"])
 app.include_router(typesense_api.router, prefix="/api/typesense", tags=["typesense"])
+app.include_router(backup_api.router, prefix="/api/backup_api", tags=["backup_api"])
 
 @app.get("/")
 def root():
