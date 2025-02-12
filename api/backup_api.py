@@ -6,8 +6,8 @@ import subprocess
 router = APIRouter()
 
 # Paths to the original dump file and the compressed .7z file
-DUMP_FILE_PATH = "/backup/OshoPediaDb_backup.dump"
-COMPRESSED_FILE_PATH = "/backup/OshoPediaDb_backup.7z"
+DUMP_FILE_PATH = "/uploads/OshoPediaDb_backup.dump"
+COMPRESSED_FILE_PATH = "/uploads/OshoPediaDb_backup.7z"
 
 @router.get("/download-backup")
 def download_backup():
